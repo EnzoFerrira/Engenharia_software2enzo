@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ticket Easy — MVP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0E1526;
+    --bg-elevated: #161F35;
+    --card: #1B2540;
+    --card-hover: #212C4B;
+    --ink: #EDF1F7;
+    --ink-dim: #9AA6C0;
+    --line: #2A3557;
+    --accent: #1DB954;
+    --accent-dim: #17a34a;
+    --accent-soft: rgba(29,185,84,0.14);
+    --coral: #FF6B5E;
+    --gold: #F5B942;
+    --radius: 14px;
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'Inter', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit; text-decoration:none;}
+  button{font-family:inherit; cursor:pointer;}
+  ::selection{background:var(--accent-soft);}
+
+  #app{max-width:480px; margin:0 auto; min-height:100vh; background:var(--bg); position:relative; display:flex; flex-direction:column;}
+
+  /* ---- top bar ---- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 20px 14px; position:sticky; top:0; z-index:20;
+    background:linear-gradient(180deg, var(--bg) 70%, transparent);
+  }
+  .brand{font-family:var(--font-display); font-weight:700; font-size:19px; display:flex; align-items:center; gap:8px;}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--accent); box-shadow:0 0 10px var(--accent);}
+  .icon-btn{
+    width:38px;height:38px;border-radius:50%;background:var(--card);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;color:var(--ink);font-size:16px;
+  }
+
+  .screen{padding:0 20px 100px; flex:1; animation: fadein .25s ease;}
+  @keyframes fadein{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+
+  h1.page-title{font-family:var(--font-display); font-size:26px; margin:6px 0 4px; letter-spacing:-0.02em;}
+  p.subtitle{color:var(--ink-dim); font-size:14px; margin:0 0 20px; line-height:1.5;}
+
+  /* ---- buttons ---- */
+  .btn{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    width:100%; padding:14px 18px; border-radius:999px; border:none;
+    font-weight:600; font-size:15px; transition:transform .12s ease, filter .15s ease;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn-primary{background:var(--accent); color:#062712;}
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-outline{background:transparent; border:1.5px solid var(--line); color:var(--ink);}
+  .btn-outline:hover{border-color:var(--accent);}
+  .btn-ghost{background:var(--card); color:var(--ink); border:1px solid var(--line);}
+  .btn-danger{background:transparent; border:1.5px solid var(--coral); color:var(--coral);}
+  .btn-sm{padding:9px 14px; font-size:13px; width:auto;}
+
+  input, select{
+    width:100%; padding:13px 14px; border-radius:10px; border:1.5px solid var(--line);
+    background:var(--bg-elevated); color:var(--ink); font-size:14px; font-family:inherit; margin-bottom:12px;
+  }
+  input:focus, select:focus{outline:none; border-color:var(--accent);}
+  label{font-size:12px; color:var(--ink-dim); display:block; margin:0 0 6px 2px; font-weight:500;}
+  .field{margin-bottom:14px;}
+
+  /* ---- landing ---- */
+  .hero{
+    padding:60px 24px 40px; text-align:center;
+  }
+  .hero-badge{
+    display:inline-block; background:var(--accent-soft); color:var(--accent);
+    font-size:12px; font-weight:600; padding:6px 14px; border-radius:999px; margin-bottom:20px;
+  }
+  .hero h1{font-family:var(--font-display); font-size:34px; line-height:1.15; margin:0 0 12px; letter-spacing:-0.02em;}
+  .hero h1 span{color:var(--accent);}
+  .hero p{color:var(--ink-dim); font-size:15px; margin:0 0 32px; line-height:1.55;}
+  .wave{height:64px; width:100%; opacity:.5;}
+
+  /* ---- cards ---- */
+  .event-card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:14px; margin-bottom:12px; display:flex; gap:12px; align-items:center; transition:.15s;
+  }
+  .event-card:active{background:var(--card-hover);}
+  .event-thumb{
+    width:56px; height:56px; border-radius:10px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:22px;
+    background:linear-gradient(135deg, var(--accent-dim), #0d5c2a);
+  }
+  .event-info{flex:1; min-width:0;}
+  .event-info .name{font-weight:600; font-size:15px; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .event-info .meta{font-size:12.5px; color:var(--ink-dim);}
+  .event-price{font-family:var(--font-display); font-weight:700; font-size:14px; color:var(--accent); white-space:nowrap;}
+  .match-tag{font-size:10.5px; background:var(--accent-soft); color:var(--accent); padding:2px 8px; border-radius:999px; font-weight:600; margin-top:4px; display:inline-block;}
+
+  .section-label{
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-dim);
+    margin:26px 0 12px;
+  }
+
+  .chip-row{display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; margin-bottom:16px; scrollbar-width:none;}
+  .chip-row::-webkit-scrollbar{display:none;}
+  .chip{
+    flex-shrink:0; padding:8px 15px; border-radius:999px; background:var(--card); border:1px solid var(--line);
+    font-size:13px; font-weight:500; color:var(--ink-dim); white-space:nowrap;
+  }
+  .chip.active{background:var(--accent); color:#062712; border-color:var(--accent); font-weight:600;}
+
+  .search-box{position:relative; margin-bottom:16px;}
+  .search-box input{padding-left:38px; margin-bottom:0;}
+  .search-box .ic{position:absolute; left:13px; top:50%; transform:translateY(-50%); color:var(--ink-dim); font-size:14px;}
+
+  /* ---- artist pick (spotify sim) ---- */
+  .artist-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:24px;}
+  .artist-pill{
+    background:var(--card); border:2px solid var(--line); border-radius:12px; padding:14px 8px;
+    text-align:center; font-size:12.5px; font-weight:600; color:var(--ink-dim);
+  }
+  .artist-pill .em{font-size:22px; display:block; margin-bottom:6px;}
+  .artist-pill.sel{border-color:var(--accent); color:var(--accent); background:var(--accent-soft);}
+
+  /* ---- detail ---- */
+  .hero-banner{
+    height:170px; border-radius:var(--radius); margin-bottom:16px; position:relative;
+    display:flex; align-items:flex-end; padding:16px; overflow:hidden;
+    background:linear-gradient(160deg, #123a55, #0d5c2a);
+  }
+  .hero-banner .fav-btn{
+    position:absolute; top:14px; right:14px; width:36px; height:36px; border-radius:50%;
+    background:rgba(0,0,0,.35); backdrop-filter:blur(4px); border:1px solid rgba(255,255,255,.2);
+    display:flex; align-items:center; justify-content:center; font-size:16px;
+  }
+  .hero-banner .back-btn{
+    position:absolute; top:14px; left:14px; width:36px; height:36px; border-radius:50%;
+    background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.2);
+    display:flex; align-items:center; justify-content:center; font-size:16px;
+  }
+  .hero-banner h2{font-family:var(--font-display); font-size:22px; margin:0; position:relative; z-index:1;}
+
+  .info-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px;}
+  .info-box{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px;}
+  .info-box .lbl{font-size:11px; color:var(--ink-dim); margin-bottom:3px;}
+  .info-box .val{font-size:14px; font-weight:600;}
+
+  .ticket-option{
+    display:flex; justify-content:space-between; align-items:center;
+    background:var(--card); border:1.5px solid var(--line); border-radius:12px; padding:14px; margin-bottom:10px;
+  }
+  .ticket-option.sel{border-color:var(--accent); background:var(--accent-soft);}
+  .qty-ctrl{display:flex; align-items:center; gap:12px;}
+  .qty-ctrl button{width:30px; height:30px; border-radius:50%; border:1px solid var(--line); background:var(--bg-elevated); color:var(--ink); font-size:16px;}
+
+  .bottom-bar{
+    position:sticky; bottom:0; background:var(--bg); border-top:1px solid var(--line);
+    padding:14px 20px; display:flex; align-items:center; gap:14px; margin:0 -20px;
+  }
+  .bottom-bar .total{flex:1;}
+  .bottom-bar .total .lbl{font-size:11px; color:var(--ink-dim);}
+  .bottom-bar .total .val{font-family:var(--font-display); font-size:19px; font-weight:700;}
+  .bottom-bar .btn{width:auto; padding:14px 24px;}
+
+  .stepper{display:flex; align-items:center; justify-content:center; gap:6px; margin:8px 0 24px;}
+  .stepper .dot2{width:26px; height:26px; border-radius:50%; background:var(--card); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:var(--ink-dim);}
+  .stepper .dot2.done{background:var(--accent); color:#062712; border-color:var(--accent);}
+  .stepper .ln{width:28px; height:2px; background:var(--line);}
+
+  .summary-row{display:flex; justify-content:space-between; padding:8px 0; font-size:14px; color:var(--ink-dim);}
+  .summary-row.total{color:var(--ink); font-weight:700; font-size:16px; border-top:1px solid var(--line); margin-top:6px; padding-top:12px;}
+
+  .pay-method{display:flex; gap:8px; margin-bottom:16px;}
+  .pay-method .chip{flex:1; text-align:center;}
+
+  .confirm-wrap{text-align:center; padding:30px 10px 10px;}
+  .confirm-icon{
+    width:80px; height:80px; border-radius:50%; background:var(--accent-soft); color:var(--accent);
+    font-size:38px; display:flex; align-items:center; justify-content:center; margin:0 auto 20px;
+  }
+  .qr-box{
+    width:150px; height:150px; margin:20px auto; background:repeating-conic-gradient(var(--ink) 0% 25%, var(--bg) 0% 50%) 0 0/16px 16px;
+    border-radius:10px; padding:10px; background-color:white;
+  }
+
+  .tabbar{
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px;
+    background:var(--bg-elevated); border-top:1px solid var(--line); display:flex; z-index:30;
+    padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+  }
+  .tab-item{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 0; color:var(--ink-dim); font-size:10.5px; font-weight:600;}
+  .tab-item.active{color:var(--accent);}
+  .tab-item .ic{font-size:19px;}
+
+  .profile-head{display:flex; align-items:center; gap:14px; margin-bottom:24px;}
+  .avatar{width:60px;height:60px;border-radius:50%; background:linear-gradient(135deg,var(--accent),#0d5c2a); display:flex;align-items:center;justify-content:center; font-family:var(--font-display); font-weight:700; font-size:22px;}
+  .list-item{display:flex; justify-content:space-between; align-items:center; padding:14px 4px; border-bottom:1px solid var(--line); font-size:14px;}
+  .list-item .arrow{color:var(--ink-dim);}
+  .tag-genre{display:inline-block; background:var(--card); border:1px solid var(--line); padding:5px 12px; border-radius:999px; font-size:12px; margin:0 6px 6px 0; color:var(--ink-dim);}
+
+  .toast{
+    position:fixed; bottom:90px; left:50%; transform:translateX(-50%); background:var(--card);
+    border:1px solid var(--accent); color:var(--ink); padding:12px 20px; border-radius:999px; font-size:13px;
+    font-weight:600; z-index:100; box-shadow:0 8px 24px rgba(0,0,0,.4); opacity:0; pointer-events:none; transition:.25s;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,-8px);}
+
+  .empty-state{text-align:center; padding:50px 20px; color:var(--ink-dim);}
+  .empty-state .em{font-size:36px; margin-bottom:12px; display:block;}
+
+  .badge-row{display:flex; gap:8px; margin-bottom:16px;}
+  .badge-small{font-size:11px; background:var(--card); border:1px solid var(--line); padding:4px 10px; border-radius:999px; color:var(--ink-dim);}
+
+  .admin-summary{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:22px;}
+  .stat-box{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px;}
+  .stat-box .num{font-family:var(--font-display); font-size:24px; font-weight:700; color:var(--accent);}
+  .stat-box .lbl{font-size:12px; color:var(--ink-dim); margin-top:2px;}
+
+  .link-back{display:inline-flex; align-items:center; gap:6px; color:var(--ink-dim); font-size:13px; margin-bottom:16px; font-weight:600;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ======================= DADOS EM MEMÓRIA (simula backend + Spotify) ======================= */
+const DB = {
+  usuarios: [],
+  eventos: [
+    {id:1, nome:"The Weeknd — After Hours Tour", artistaGenero:"Pop/R&B", data:"2026-08-05", hora:"21:00", local:"Ginásio Municipal", cidade:"Uberlândia", precoBase:180, emoji:"🌙",
+      ingressos:[{tipo:"Pista Inteira",preco:180,disp:120},{tipo:"VIP",preco:380,disp:20}]},
+    {id:2, nome:"Matuê — Bela Horizonte", artistaGenero:"Rap/Trap", data:"2026-07-19", hora:"20:00", local:"Esplanada BH", cidade:"Belo Horizonte", precoBase:80, emoji:"🎤",
+      ingressos:[{tipo:"Pista",preco:80,disp:300},{tipo:"Camarote",preco:220,disp:40}]},
+    {id:3, nome:"Coldplay — São Paulo", artistaGenero:"Pop/Rock", data:"2026-07-23", hora:"19:30", local:"Allianz Parque", cidade:"São Paulo", precoBase:350, emoji:"✨",
+      ingressos:[{tipo:"Pista",preco:350,disp:8},{tipo:"Cadeira Superior",preco:280,disp:60}]},
+    {id:4, nome:"Fresno — Uberlândia", artistaGenero:"Rock/Pop Rock", data:"2026-08-12", hora:"21:00", local:"Bar do DJ", cidade:"Uberlândia", precoBase:60, emoji:"🎸",
+      ingressos:[{tipo:"Pista",preco:60,disp:150}]},
+    {id:5, nome:"Festival Porão do Rock", artistaGenero:"Rock", data:"2026-09-10", hora:"16:00", local:"Setor Comercial Sul", cidade:"Brasília", precoBase:120, emoji:"🤘",
+      ingressos:[{tipo:"1 dia",preco:120,disp:500},{tipo:"Passaporte 3 dias",preco:290,disp:200}]},
+    {id:6, nome:"Anitta — Ensaios da Anitta", artistaGenero:"Pop/Funk", data:"2026-08-22", hora:"22:00", local:"Marina da Glória", cidade:"Rio de Janeiro", precoBase:150, emoji:"💃",
+      ingressos:[{tipo:"Pista",preco:150,disp:400},{tipo:"VIP",preco:400,disp:50}]},
+  ],
+  compras: [],
+  favoritos: [],
+  cupons: {"TICKETEASY10": 0.10, "SHOW20": 0.20},
+  artistasSpotify: [
+    {nome:"The Weeknd", genero:"Pop/R&B", em:"🌙"},
+    {nome:"Matuê", genero:"Rap/Trap", em:"🎤"},
+    {nome:"Coldplay", genero:"Pop/Rock", em:"✨"},
+    {nome:"Fresno", genero:"Rock", em:"🎸"},
+    {nome:"Anitta", genero:"Pop/Funk", em:"💃"},
+    {nome:"Legião Urbana", genero:"Rock", em:"🤘"},
+  ],
+};
+
+let nextUserId=1, nextCompraId=1, nextEventoId=DB.eventos.length+1;
+
+/* Estado de sessão (equivalente a UC001 — sessão do usuário autenticado) */
+let session = { usuario:null };
+let cart = { evento:null, ingressoIdx:0, qtd:1, cupom:null };
+
+/* ======================= ROTEAMENTO ======================= */
+let route = "landing";
+let routeParam = null;
+const history_stack = [];
+
+function nav(r, param=null, push=true){
+  if(push) history_stack.push({route, routeParam});
+  route = r; routeParam = param;
+  render();
+  document.getElementById("app").scrollTop = 0;
+  window.scrollTo(0,0);
+}
+function back(){
+  const prev = history_stack.pop();
+  if(prev){ route = prev.route; routeParam = prev.routeParam; render(); }
+}
+
+function toast(msg){
+  const t = document.createElement("div");
+  t.className="toast"; t.textContent=msg;
+  document.body.appendChild(t);
+  requestAnimationFrame(()=>t.classList.add("show"));
+  setTimeout(()=>{t.classList.remove("show"); setTimeout(()=>t.remove(),300);}, 2200);
+}
+
+/* ======================= LÓGICA DE NEGÓCIO (métodos das classes do modelo) ======================= */
+
+// Usuario.cadastrar()  — US01
+function usuarioCadastrar(nome, email, senha, cidade){
+  const u = {id:nextUserId++, nome, email, senha, cidade, tipo:"comprador", spotifyConectado:false, artistasFavoritos:[], generos:[]};
+  DB.usuarios.push(u);
+  session.usuario = u;
+  return u;
+}
+// Usuario.login() — US03
+function usuarioLogin(email, senha){
+  const u = DB.usuarios.find(x=>x.email===email && x.senha===senha);
+  if(u){ session.usuario = u; return u; }
+  return null;
+}
+// Usuario.logout() — US03
+function usuarioLogout(){ session.usuario = null; nav("landing", null, false); }
+
+// SpotifyService.autorizarOAuth() + obterTopArtistas/obterTopGeneros — US02, US04
+function spotifyAutorizar(usuario, artistasSelecionados){
+  usuario.spotifyConectado = true;
+  usuario.artistasFavoritos = artistasSelecionados;
+  usuario.generos = [...new Set(artistasSelecionados.map(a=>a.genero))];
+}
+// Usuario.desconectarSpotify() — US18
+function spotifyDesconectar(usuario){
+  usuario.spotifyConectado = false; usuario.artistasFavoritos=[]; usuario.generos=[];
+}
+
+// Recomendacao.gerarRecomendacoes() — US04, US05
+function gerarRecomendacoes(usuario){
+  if(!usuario || !usuario.spotifyConectado || usuario.generos.length===0){
+    // Extensão 2a: sem dados suficientes -> eventos populares como padrão
+    return DB.eventos.slice(0,3).map(e=>({...e, score:0}));
+  }
+  return DB.eventos
+    .map(e=>({...e, score: usuario.generos.some(g=>e.artistaGenero.includes(g.split("/")[0])) ? 1:0}))
+    .sort((a,b)=>b.score-a.score);
+}
+// Recomendacao.filtrarPorCidadeData() — US15
+function filtrarRecomendacoes(lista, cidade, data){
+  return lista.filter(e => (!cidade || e.cidade===cidade) && (!data || e.data===data));
+}
+
+// Evento.buscarEventos(filtro) — US06
+function buscarEventos(termo){
+  const t = (termo||"").toLowerCase();
+  return DB.eventos.filter(e => e.nome.toLowerCase().includes(t) || e.cidade.toLowerCase().includes(t) || e.data.includes(t));
+}
+// Evento.obterDetalhes() — US07
+function obterDetalhesEvento(id){ return DB.eventos.find(e=>e.id===id); }
+// Evento.cadastrarEvento() — US13 (Organizador)
+function cadastrarEvento(dados){
+  const novo = {id:nextEventoId++, ...dados, ingressos: dados.ingressos};
+  DB.eventos.push(novo);
+  return novo;
+}
+
+// Favorito.adicionar()/remover() — US16
+function toggleFavorito(usuarioId, eventoId){
+  const idx = DB.favoritos.findIndex(f=>f.idUsuario===usuarioId && f.idEvento===eventoId);
+  if(idx>=0){ DB.favoritos.splice(idx,1); return false; }
+  DB.favoritos.push({idUsuario:usuarioId, idEvento:eventoId, dataAdicao:new Date()});
+  return true;
+}
+function isFavorito(usuarioId, eventoId){ return DB.favoritos.some(f=>f.idUsuario===usuarioId && f.idEvento===eventoId); }
+
+// Compra.aplicarCupom() — US17
+function aplicarCupom(codigo){ return DB.cupons[codigo.toUpperCase()] || null; }
+// Compra.realizarCheckout() / confirmarPagamento() / enviarConfirmacaoEmail() — US08, US09, US10
+function realizarCheckout(usuario, evento, ingressoIdx, qtd, descontoPerc){
+  const ing = evento.ingressos[ingressoIdx];
+  if(ing.disp < qtd) return {erro:"Ingressos insuficientes"}; // extensão 2a
+  ing.disp -= qtd;
+  let total = ing.preco * qtd;
+  if(descontoPerc) total = total * (1-descontoPerc);
+  const compra = {id:nextCompraId++, idUsuario:usuario.id, idEvento:evento.id, evento, tipoIngresso:ing.tipo,
+    qtd, valorTotal:total, dataCompra:new Date(), statusPagamento:"confirmado", qr: `TE-${nextCompraId}-${evento.id}`};
+  DB.compras.push(compra);
+  return compra; // "envio de e-mail" simulado na tela de confirmação
+}
+// Compra.listarHistorico() — US11
+function listarHistorico(usuarioId){ return DB.compras.filter(c=>c.idUsuario===usuarioId).sort((a,b)=>b.dataCompra-a.dataCompra); }
+
+// Usuario.editarPerfil() — US12
+function editarPerfil(usuario, dados){ Object.assign(usuario, dados); }
+
+// Organizador.visualizarDashboard()/visualizarVendas() — US14
+function dashboardOrganizador(){
+  return DB.eventos.map(e=>{
+    const vendidos = DB.compras.filter(c=>c.idEvento===e.id).reduce((s,c)=>s+c.qtd,0);
+    const receita = DB.compras.filter(c=>c.idEvento===e.id).reduce((s,c)=>s+c.valorTotal,0);
+    return {...e, vendidos, receita};
+  });
+}
+
+/* ======================= HELPERS DE UI ======================= */
+function esc(s){ return (s+"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmt(v){ return "R$ " + v.toFixed(2).replace(".", ","); }
+function fmtData(d){ const [y,m,day]=d.split("-"); return `${day}/${m}/${y}`; }
+
+function topbar(title, {back:showBack=false, right=""}={}){
+  return `<div class="topbar">
+    ${showBack ? `<div class="icon-btn" onclick="back()">←</div>` : `<div class="brand"><span class="dot"></span>${title||"Ticket Easy"}</div>`}
+    ${showBack ? `<div style="font-family:var(--font-display); font-weight:700; font-size:15px;">${esc(title||"")}</div>` : ""}
+    ${right || (showBack ? `<div style="width:38px"></div>` : `<div class="icon-btn" onclick="nav('perfil')">${session.usuario ? esc(session.usuario.nome[0].toUpperCase()) : "👤"}</div>`)}
+  </div>`;
+}
+
+function tabbar(active){
+  const tabs = [
+    {id:"home", ic:"🏠", label:"Home", r:"home"},
+    {id:"buscar", ic:"🔎", label:"Buscar", r:"buscar"},
+    {id:"ingressos", ic:"🎟️", label:"Meus", r:"meusIngressos"},
+    {id:"perfil", ic:"👤", label:"Perfil", r:"perfil"},
+  ];
+  return `<div class="tabbar">${tabs.map(t=>`
+    <div class="tab-item ${active===t.id?'active':''}" onclick="nav('${t.r}', null, false)">
+      <div class="ic">${t.ic}</div><div>${t.label}</div>
+    </div>`).join("")}</div>`;
+}
+
+/* ======================= TELAS ======================= */
+
+function screenLanding(){
+  return `
+  <div class="hero">
+    <div class="hero-badge">🎧 Integrado ao Spotify</div>
+    <h1>Shows feitos pro seu <span>gosto musical</span></h1>
+    <p>Conecte seu Spotify e descubra shows dos seus artistas favoritos perto de você — sem precisar procurar.</p>
+    <button class="btn btn-primary" onclick="nav('cadastro')">Criar conta com e-mail</button>
+    <div style="height:10px"></div>
+    <button class="btn btn-outline" onclick="nav('login')">Já tenho conta — Entrar</button>
+    <div style="height:24px"></div>
+    <div style="font-size:12px; color:var(--ink-dim);">MVP funcional — Entrega 02 · Engenharia de Software</div>
+  </div>`;
+}
+
+function screenCadastro(){
+  return `
+  ${topbar("Criar conta", {back:true})}
+  <div class="screen">
+    <h1 class="page-title">Vamos começar</h1>
+    <p class="subtitle">Crie sua conta para receber recomendações personalizadas de shows.</p>
+    <div class="field"><label>Nome completo</label><input id="f-nome" placeholder="Seu nome"></div>
+    <div class="field"><label>E-mail</label><input id="f-email" type="email" placeholder="voce@email.com"></div>
+    <div class="field"><label>Cidade</label><input id="f-cidade" placeholder="Uberlândia, MG"></div>
+    <div class="field"><label>Senha</label><input id="f-senha" type="password" placeholder="Mínimo 6 caracteres"></div>
+    <div class="field"><label>Confirmar senha</label><input id="f-senha2" type="password" placeholder="Repita a senha"></div>
+    <button class="btn btn-primary" onclick="submitCadastro()">Criar conta</button>
+  </div>`;
+}
+function submitCadastro(){
+  const nome=document.getElementById("f-nome").value.trim();
+  const email=document.getElementById("f-email").value.trim();
+  const cidade=document.getElementById("f-cidade").value.trim();
+  const senha=document.getElementById("f-senha").value;
+  const senha2=document.getElementById("f-senha2").value;
+  if(!nome||!email||!senha){ toast("Preencha nome, e-mail e senha"); return; }
+  if(senha!==senha2){ toast("As senhas não coincidem"); return; }
+  usuarioCadastrar(nome,email,senha,cidade||"—");
+  toast("Conta criada com sucesso!");
+  nav("spotifyConnect");
+}
+
+function screenLogin(){
+  return `
+  ${topbar("Entrar", {back:true})}
+  <div class="screen">
+    <h1 class="page-title">Bem-vindo de volta</h1>
+    <p class="subtitle">Entre com seu e-mail e senha, ou use uma conta de demonstração.</p>
+    <div class="field"><label>E-mail</label><input id="f-email-l" placeholder="voce@email.com"></div>
+    <div class="field"><label>Senha</label><input id="f-senha-l" type="password" placeholder="Sua senha"></div>
+    <button class="btn btn-primary" onclick="submitLogin()">Entrar</button>
+    <div style="height:12px"></div>
+    <button class="btn btn-ghost" onclick="loginDemo()">Usar conta de demonstração</button>
+  </div>`;
+}
+function submitLogin(){
+  const email=document.getElementById("f-email-l").value.trim();
+  const senha=document.getElementById("f-senha-l").value;
+  const u = usuarioLogin(email,senha);
+  if(u){ toast("Login realizado!"); nav("home"); }
+  else toast("E-mail ou senha inválidos");
+}
+function loginDemo(){
+  let u = DB.usuarios.find(x=>x.email==="demo@ticketeasy.com");
+  if(!u){ u = usuarioCadastrar("Usuário Demo","demo@ticketeasy.com","demo123","Uberlândia, MG"); }
+  session.usuario = u;
+  if(!u.spotifyConectado){ nav("spotifyConnect"); } else { nav("home"); }
+}
+
+function screenSpotifyConnect(){
+  const sel = session._artistSel || [];
+  return `
+  ${topbar("Conectar Spotify", {back:false, right:`<div style="width:38px"></div>`})}
+  <div class="screen">
+    <div style="text-align:center; margin:10px 0 20px;">
+      <div style="font-size:40px;">🎧</div>
+      <h1 class="page-title" style="margin-top:8px;">Personalize sua experiência</h1>
+      <p class="subtitle">Selecione os artistas que você mais ouve. Vamos simular a leitura do seu perfil do Spotify (top artistas e gêneros).</p>
+    </div>
+    <div class="artist-grid">
+      ${DB.artistasSpotify.map((a,i)=>`
+        <div class="artist-pill ${sel.includes(i)?'sel':''}" onclick="toggleArtistSel(${i})">
+          <span class="em">${a.em}</span>${esc(a.nome)}
+        </div>`).join("")}
+    </div>
+    <button class="btn btn-primary" onclick="confirmSpotify()">Autorizar Spotify (${sel.length} selecionados)</button>
+    <div style="height:10px"></div>
+    <button class="btn btn-ghost" onclick="nav('home')">Pular por agora</button>
+  </div>`;
+}
+function toggleArtistSel(i){
+  session._artistSel = session._artistSel || [];
+  const idx = session._artistSel.indexOf(i);
+  if(idx>=0) session._artistSel.splice(idx,1); else session._artistSel.push(i);
+  render();
+}
+function confirmSpotify(){
+  const sel = session._artistSel || [];
+  if(sel.length===0){ toast("Selecione ao menos 1 artista"); return; }
+  const artistas = sel.map(i=>DB.artistasSpotify[i]);
+  spotifyAutorizar(session.usuario, artistas);
+  session._artistSel = [];
+  toast("Spotify conectado! Gerando recomendações...");
+  nav("home");
+}
+
+function screenHome(){
+  const u = session.usuario;
+  const recs = gerarRecomendacoes(u);
+  const destaques = DB.eventos.slice(-2);
+  return `
+  ${topbar("Ticket Easy")}
+  <div class="screen">
+    <div class="search-box" onclick="nav('buscar')">
+      <span class="ic">🔎</span>
+      <input readonly placeholder="Buscar artista, cidade...">
+    </div>
+    <div class="section-label">
+      <span>${u && u.spotifyConectado ? "🎯 Recomendados para você" : "🔥 Populares"}</span>
+      ${u && !u.spotifyConectado ? `<a onclick="nav('spotifyConnect')" style="color:var(--accent); font-weight:600; font-size:12px;">Conectar Spotify</a>` : ""}
+    </div>
+    ${recs.slice(0,4).map(e=>eventCardHtml(e, e.score===1)).join("")}
+    <div class="section-label"><span>✨ Em destaque</span></div>
+    ${destaques.map(e=>eventCardHtml(e,false)).join("")}
+  </div>
+  ${tabbar("home")}`;
+}
+
+function eventCardHtml(e, matched){
+  return `
+  <div class="event-card" onclick="nav('detalhes', ${e.id})">
+    <div class="event-thumb">${e.emoji}</div>
+    <div class="event-info">
+      <div class="name">${esc(e.nome)}</div>
+      <div class="meta">📅 ${fmtData(e.data)} · 📍 ${esc(e.cidade)}</div>
+      ${matched ? `<span class="match-tag">Combina com seu perfil</span>` : ""}
+    </div>
+    <div class="event-price">${fmt(e.precoBase)}</div>
+  </div>`;
+}
+
+function screenBuscar(){
+  const termo = session._busca || "";
+  const cidadeF = session._cidadeF || "";
+  let lista = buscarEventos(termo);
+  if(cidadeF) lista = lista.filter(e=>e.cidade===cidadeF);
+  const cidades = [...new Set(DB.eventos.map(e=>e.cidade))];
+  return `
+  ${topbar("Explorar")}
+  <div class="screen">
+    <div class="search-box">
+      <span class="ic">🔎</span>
+      <input id="f-busca" value="${esc(termo)}" oninput="onBusca(this.value)" placeholder="Buscar artista, cidade, data...">
+    </div>
+    <div class="chip-row">
+      <div class="chip ${!cidadeF?'active':''}" onclick="onCidadeF('')">Todas</div>
+      ${cidades.map(c=>`<div class="chip ${cidadeF===c?'active':''}" onclick="onCidadeF('${esc(c)}')">${esc(c)}</div>`).join("")}
+    </div>
+    <div class="section-label"><span>${lista.length} eventos encontrados</span></div>
+    ${lista.length ? lista.map(e=>eventCardHtml(e,false)).join("") : `<div class="empty-state"><span class="em">🔍</span>Nenhum evento encontrado</div>`}
+  </div>
+  ${tabbar("buscar")}`;
+}
+function onBusca(v){ session._busca=v; renderPartial(); }
+function onCidadeF(c){ session._cidadeF=c; render(); }
+function renderPartial(){
+  // atualiza só a lista para não perder o foco do input
+  const el = document.querySelector(".screen");
+  const scrollY = window.scrollY;
+  render();
+  document.getElementById("f-busca").focus();
+  const v = document.getElementById("f-busca").value;
+  document.getElementById("f-busca").setSelectionRange(v.length, v.length);
+}
+
+function screenDetalhes(id){
+  const e = obterDetalhesEvento(id);
+  const u = session.usuario;
+  const fav = u ? isFavorito(u.id, e.id) : false;
+  return `
+  <div class="screen" style="padding-top:0;">
+    <div class="hero-banner">
+      <div class="back-btn" onclick="back()">←</div>
+      <div class="fav-btn" onclick="onFavClick(${e.id})">${fav?'💚':'🤍'}</div>
+      <h2>${e.emoji} ${esc(e.nome)}</h2>
+    </div>
+    <div class="info-grid">
+      <div class="info-box"><div class="lbl">Data</div><div class="val">${fmtData(e.data)}</div></div>
+      <div class="info-box"><div class="lbl">Horário</div><div class="val">${e.hora}</div></div>
+      <div class="info-box"><div class="lbl">Local</div><div class="val">${esc(e.local)}</div></div>
+      <div class="info-box"><div class="lbl">Cidade</div><div class="val">${esc(e.cidade)}</div></div>
+    </div>
+    <div class="section-label"><span>Ingressos disponíveis</span></div>
+    ${e.ingressos.map((ing,i)=>`
+      <div class="ticket-option">
+        <div><div style="font-weight:600; font-size:14px;">${esc(ing.tipo)}</div><div style="font-size:12px; color:var(--ink-dim);">${ing.disp} disponíveis</div></div>
+        <div style="font-family:var(--font-display); font-weight:700;">${fmt(ing.preco)}</div>
+      </div>`).join("")}
+  </div>
+  <div class="bottom-bar">
+    <div class="total"><div class="lbl">A partir de</div><div class="val">${fmt(Math.min(...e.ingressos.map(i=>i.preco)))}</div></div>
+    <button class="btn btn-primary" onclick="iniciarCompra(${e.id})">Comprar ingresso</button>
+  </div>`;
+}
+function onFavClick(eventoId){
+  if(!session.usuario){ toast("Entre para favoritar eventos"); nav("login"); return; }
+  const added = toggleFavorito(session.usuario.id, eventoId);
+  toast(added ? "Adicionado aos favoritos" : "Removido dos favoritos");
+  render();
+}
+function iniciarCompra(eventoId){
+  if(!session.usuario){ toast("Entre para comprar ingressos"); nav("login"); return; }
+  cart = {evento: obterDetalhesEvento(eventoId), ingressoIdx:0, qtd:1, cupom:null};
+  nav("selecionarIngresso");
+}
+
+function screenSelecionarIngresso(){
+  const e = cart.evento;
+  const ing = e.ingressos[cart.ingressoIdx];
+  const subtotal = ing.preco * cart.qtd;
+  return `
+  ${topbar("Selecionar ingresso", {back:true})}
+  <div class="screen">
+    <div class="stepper">
+      <div class="dot2 done">1</div><div class="ln"></div>
+      <div class="dot2">2</div><div class="ln"></div>
+      <div class="dot2">3</div>
+    </div>
+    <h1 class="page-title" style="font-size:19px;">${esc(e.nome)}</h1>
+    <p class="subtitle">${fmtData(e.data)} · ${esc(e.local)}</p>
+    <div class="section-label"><span>Tipo de ingresso</span></div>
+    ${e.ingressos.map((i2,idx)=>`
+      <div class="ticket-option ${idx===cart.ingressoIdx?'sel':''}" onclick="setIngressoIdx(${idx})">
+        <div><div style="font-weight:600; font-size:14px;">${esc(i2.tipo)}</div><div style="font-size:12px; color:var(--ink-dim);">${i2.disp} disponíveis</div></div>
+        <div style="font-family:var(--font-display); font-weight:700;">${fmt(i2.preco)}</div>
+      </div>`).join("")}
+    <div class="section-label"><span>Quantidade</span></div>
+    <div class="qty-ctrl" style="justify-content:center; margin-bottom:20px;">
+      <button onclick="setQtd(-1)">−</button>
+      <div style="font-size:20px; font-weight:700; width:30px; text-align:center;">${cart.qtd}</div>
+      <button onclick="setQtd(1)">+</button>
+    </div>
+  </div>
+  <div class="bottom-bar">
+    <div class="total"><div class="lbl">Total</div><div class="val">${fmt(subtotal)}</div></div>
+    <button class="btn btn-primary" onclick="nav('checkout')">Continuar para pagamento</button>
+  </div>`;
+}
+function setIngressoIdx(i){ cart.ingressoIdx=i; cart.qtd=1; render(); }
+function setQtd(delta){
+  const max = cart.evento.ingressos[cart.ingressoIdx].disp;
+  cart.qtd = Math.max(1, Math.min(max, cart.qtd+delta));
+  render();
+}
+
+function screenCheckout(){
+  const e = cart.evento;
+  const ing = e.ingressos[cart.ingressoIdx];
+  let subtotal = ing.preco * cart.qtd;
+  let desconto = 0;
+  if(cart.cupom){ desconto = subtotal * cart.cupom; }
+  const total = subtotal - desconto;
+  return `
+  ${topbar("Pagamento", {back:true})}
+  <div class="screen">
+    <div class="stepper">
+      <div class="dot2 done">1</div><div class="ln"></div>
+      <div class="dot2 done">2</div><div class="ln"></div>
+      <div class="dot2">3</div>
+    </div>
+    <div class="section-label"><span>Resumo do pedido</span></div>
+    <div style="background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:16px;">
+      <div class="summary-row"><span>${esc(e.nome)} — ${esc(ing.tipo)} (x${cart.qtd})</span><span>${fmt(subtotal)}</span></div>
+      ${desconto>0?`<div class="summary-row" style="color:var(--accent);"><span>Cupom aplicado</span><span>− ${fmt(desconto)}</span></div>`:""}
+      <div class="summary-row total"><span>Total</span><span>${fmt(total)}</span></div>
+    </div>
+    <div class="field">
+      <label>Cupom de desconto</label>
+      <div style="display:flex; gap:8px;">
+        <input id="f-cupom" placeholder="Ex: TICKETEASY10" style="margin-bottom:0;">
+        <button class="btn btn-ghost btn-sm" onclick="onAplicarCupom()">Aplicar</button>
+      </div>
+    </div>
+    <div class="section-label"><span>Forma de pagamento</span></div>
+    <div class="pay-method">
+      <div class="chip active">💳 Cartão</div>
+      <div class="chip">📱 Pix</div>
+      <div class="chip">🎫 Boleto</div>
+    </div>
+    <div class="field"><label>Número do cartão</label><input placeholder="•••• •••• •••• 4242" maxlength="19"></div>
+    <div style="display:flex; gap:10px;">
+      <div class="field" style="flex:1;"><label>Validade</label><input placeholder="12/28"></div>
+      <div class="field" style="flex:1;"><label>CVV</label><input placeholder="•••"></div>
+    </div>
+  </div>
+  <div class="bottom-bar">
+    <div class="total"><div class="lbl">Total</div><div class="val">${fmt(total)}</div></div>
+    <button class="btn btn-primary" onclick="finalizarCompra()">Finalizar compra</button>
+  </div>`;
+}
+function onAplicarCupom(){
+  const cod = document.getElementById("f-cupom").value.trim();
+  const perc = aplicarCupom(cod);
+  if(perc){ cart.cupom = perc; toast(`Cupom aplicado: ${perc*100}% off`); render(); }
+  else toast("Cupom inválido");
+}
+function finalizarCompra(){
+  const r = realizarCheckout(session.usuario, cart.evento, cart.ingressoIdx, cart.qtd, cart.cupom);
+  if(r.erro){ toast(r.erro); return; }
+  session._ultimaCompra = r;
+  nav("confirmacao");
+}
+
+function screenConfirmacao(){
+  const c = session._ultimaCompra;
+  return `
+  <div class="screen" style="padding-top:20px;">
+    <div class="stepper">
+      <div class="dot2 done">1</div><div class="ln"></div>
+      <div class="dot2 done">2</div><div class="ln"></div>
+      <div class="dot2 done">3</div>
+    </div>
+    <div class="confirm-wrap">
+      <div class="confirm-icon">✓</div>
+      <h1 class="page-title">Compra confirmada!</h1>
+      <p class="subtitle">Um e-mail de confirmação foi enviado para ${esc(session.usuario.email)} com os dados do seu ingresso.</p>
+      <div style="background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; text-align:left;">
+        <div style="font-weight:700; font-size:15px; margin-bottom:8px;">${esc(c.evento.nome)}</div>
+        <div class="summary-row"><span>Data</span><span>${fmtData(c.evento.data)} · ${c.evento.hora}</span></div>
+        <div class="summary-row"><span>Local</span><span>${esc(c.evento.local)}</span></div>
+        <div class="summary-row"><span>Ingresso</span><span>${esc(c.tipoIngresso)} (x${c.qtd})</span></div>
+        <div class="summary-row total"><span>Total pago</span><span>${fmt(c.valorTotal)}</span></div>
+      </div>
+      <div class="qr-box"></div>
+      <div style="font-size:12px; color:var(--ink-dim);">Código: ${c.qr}</div>
+    </div>
+    <div style="height:20px;"></div>
+    <button class="btn btn-primary" onclick="nav('meusIngressos', null, false)">Ver meus ingressos</button>
+    <div style="height:10px;"></div>
+    <button class="btn btn-ghost" onclick="nav('home', null, false)">Voltar à home</button>
+  </div>`;
+}
+
+function screenMeusIngressos(){
+  const hist = session.usuario ? listarHistorico(session.usuario.id) : [];
+  return `
+  ${topbar("Meus ingressos")}
+  <div class="screen">
+    ${hist.length ? hist.map(c=>`
+      <div class="event-card" style="align-items:flex-start;">
+        <div class="event-thumb">${c.evento.emoji}</div>
+        <div class="event-info">
+          <div class="name">${esc(c.evento.nome)}</div>
+          <div class="meta">📅 ${fmtData(c.evento.data)} · ${esc(c.evento.local)}</div>
+          <div class="meta">${esc(c.tipoIngresso)} · x${c.qtd}</div>
+          <span class="match-tag">✓ Confirmado</span>
+        </div>
+        <div class="event-price">${fmt(c.valorTotal)}</div>
+      </div>`).join("") : `<div class="empty-state"><span class="em">🎟️</span>Você ainda não comprou ingressos.<br><br><button class="btn btn-outline" onclick="nav('buscar', null, false)">Explorar eventos</button></div>`}
+  </div>
+  ${tabbar("ingressos")}`;
+}
+
+function screenFavoritos(){
+  const u = session.usuario;
+  const favs = u ? DB.favoritos.filter(f=>f.idUsuario===u.id).map(f=>obterDetalhesEvento(f.idEvento)) : [];
+  return `
+  ${topbar("Favoritos", {back:true})}
+  <div class="screen">
+    ${favs.length ? favs.map(e=>eventCardHtml(e,false)).join("") : `<div class="empty-state"><span class="em">🤍</span>Nenhum evento favoritado ainda.</div>`}
+  </div>`;
+}
+
+function screenPerfil(){
+  const u = session.usuario;
+  if(!u){
+    return `
+    ${topbar("Perfil")}
+    <div class="screen">
+      <div class="empty-state">
+        <span class="em">👤</span>Entre na sua conta para ver seu perfil.
+        <div style="height:16px;"></div>
+        <button class="btn btn-primary" onclick="nav('login', null, false)">Entrar</button>
+      </div>
+    </div>
+    ${tabbar("perfil")}`;
+  }
+  return `
+  ${topbar("Perfil")}
+  <div class="screen">
+    <div class="profile-head">
+      <div class="avatar">${esc(u.nome[0].toUpperCase())}</div>
+      <div>
+        <div style="font-weight:700; font-size:17px;">${esc(u.nome)}</div>
+        <div style="font-size:13px; color:var(--ink-dim);">${esc(u.email)}</div>
+        <div class="badge-row" style="margin-top:6px;">
+          <span class="badge-small">${u.spotifyConectado ? "🟢 Spotify conectado" : "⚪ Spotify não conectado"}</span>
+        </div>
+      </div>
+    </div>
+    ${u.spotifyConectado ? `
+    <div class="section-label"><span>Gosto musical detectado</span></div>
+    <div>${u.generos.map(g=>`<span class="tag-genre">${esc(g)}</span>`).join("")}</div>
+    ` : ""}
+    <div class="section-label"><span>Conta</span></div>
+    <div class="list-item" onclick="nav('editarPerfil')"><span>✏️ Editar dados pessoais</span><span class="arrow">›</span></div>
+    <div class="list-item" onclick="nav('favoritos')"><span>🤍 Meus favoritos</span><span class="arrow">›</span></div>
+    <div class="list-item" onclick="nav('meusIngressos', null, false)"><span>🎟️ Histórico de ingressos</span><span class="arrow">›</span></div>
+    <div class="list-item" onclick="nav('admin')"><span>🛠️ Painel do organizador</span><span class="arrow">›</span></div>
+    ${u.spotifyConectado ? `<div class="list-item" onclick="onDesconectar()"><span style="color:var(--coral);">🔌 Desconectar Spotify</span><span class="arrow">›</span></div>` : `<div class="list-item" onclick="nav('spotifyConnect')"><span>🎧 Conectar Spotify</span><span class="arrow">›</span></div>`}
+    <div style="height:20px;"></div>
+    <button class="btn btn-outline" onclick="usuarioLogout()">Sair da conta</button>
+  </div>
+  ${tabbar("perfil")}`;
+}
+function onDesconectar(){
+  spotifyDesconectar(session.usuario);
+  toast("Spotify desconectado");
+  render();
+}
+
+function screenEditarPerfil(){
+  const u = session.usuario;
+  return `
+  ${topbar("Editar perfil", {back:true})}
+  <div class="screen">
+    <div class="field"><label>Nome</label><input id="e-nome" value="${esc(u.nome)}"></div>
+    <div class="field"><label>E-mail</label><input id="e-email" value="${esc(u.email)}"></div>
+    <div class="field"><label>Cidade</label><input id="e-cidade" value="${esc(u.cidade)}"></div>
+    <button class="btn btn-primary" onclick="salvarPerfil()">Salvar alterações</button>
+  </div>`;
+}
+function salvarPerfil(){
+  editarPerfil(session.usuario, {
+    nome: document.getElementById("e-nome").value,
+    email: document.getElementById("e-email").value,
+    cidade: document.getElementById("e-cidade").value,
+  });
+  toast("Perfil atualizado");
+  back();
+}
+
+function screenAdmin(){
+  const dash = dashboardOrganizador();
+  const totalVendido = dash.reduce((s,e)=>s+e.vendidos,0);
+  const totalReceita = dash.reduce((s,e)=>s+e.receita,0);
+  return `
+  ${topbar("Painel do organizador", {back:true})}
+  <div class="screen">
+    <div class="admin-summary">
+      <div class="stat-box"><div class="num">${dash.length}</div><div class="lbl">Eventos cadastrados</div></div>
+      <div class="stat-box"><div class="num">${totalVendido}</div><div class="lbl">Ingressos vendidos</div></div>
+    </div>
+    <div class="stat-box" style="margin-bottom:20px;"><div class="num">${fmt(totalReceita)}</div><div class="lbl">Receita total simulada</div></div>
+    <button class="btn btn-primary" onclick="nav('cadastrarEvento')">+ Cadastrar novo evento</button>
+    <div class="section-label"><span>Eventos e vendas</span></div>
+    ${dash.map(e=>`
+      <div class="event-card">
+        <div class="event-thumb">${e.emoji}</div>
+        <div class="event-info">
+          <div class="name">${esc(e.nome)}</div>
+          <div class="meta">${e.vendidos} ingressos vendidos · ${fmt(e.receita)}</div>
+        </div>
+      </div>`).join("")}
+  </div>`;
+}
+
+function screenCadastrarEvento(){
+  return `
+  ${topbar("Novo evento", {back:true})}
+  <div class="screen">
+    <div class="field"><label>Nome do evento</label><input id="n-nome" placeholder="Ex: Show da Djonga"></div>
+    <div class="field"><label>Gênero/artista principal</label><input id="n-artista" placeholder="Ex: Rap"></div>
+    <div style="display:flex; gap:10px;">
+      <div class="field" style="flex:1;"><label>Data</label><input id="n-data" type="date"></div>
+      <div class="field" style="flex:1;"><label>Horário</label><input id="n-hora" type="time"></div>
+    </div>
+    <div class="field"><label>Local / Cidade</label><input id="n-local" placeholder="Ginásio Municipal, Uberlândia"></div>
+    <div style="display:flex; gap:10px;">
+      <div class="field" style="flex:1;"><label>Tipo de ingresso</label><input id="n-tipo" placeholder="Pista"></div>
+      <div class="field" style="flex:1;"><label>Preço</label><input id="n-preco" type="number" placeholder="80"></div>
+      <div class="field" style="flex:1;"><label>Qtd.</label><input id="n-qtd" type="number" placeholder="200"></div>
+    </div>
+    <button class="btn btn-primary" onclick="submitEvento()">Publicar evento</button>
+  </div>`;
+}
+function submitEvento(){
+  const nome = document.getElementById("n-nome").value.trim();
+  const artista = document.getElementById("n-artista").value.trim();
+  const data = document.getElementById("n-data").value;
+  const hora = document.getElementById("n-hora").value || "20:00";
+  const localCidade = document.getElementById("n-local").value.trim();
+  const tipo = document.getElementById("n-tipo").value.trim() || "Pista";
+  const preco = parseFloat(document.getElementById("n-preco").value) || 50;
+  const qtd = parseInt(document.getElementById("n-qtd").value) || 100;
+  if(!nome||!data||!localCidade){ toast("Preencha nome, data e local"); return; }
+  const [local, cidade] = localCidade.split(",").map(s=>s.trim());
+  cadastrarEvento({nome, artistaGenero:artista||"Diversos", data, hora, local:local||localCidade, cidade:cidade||local||"—", precoBase:preco, emoji:"🎫", ingressos:[{tipo, preco, disp:qtd}]});
+  toast("Evento publicado com sucesso!");
+  nav("admin", null, false);
+}
+
+/* ======================= RENDER ======================= */
+function render(){
+  const app = document.getElementById("app");
+  let html = "";
+  switch(route){
+    case "landing": html = screenLanding(); break;
+    case "cadastro": html = screenCadastro(); break;
+    case "login": html = screenLogin(); break;
+    case "spotifyConnect": html = screenSpotifyConnect(); break;
+    case "home": html = screenHome(); break;
+    case "buscar": html = screenBuscar(); break;
+    case "detalhes": html = screenDetalhes(routeParam); break;
+    case "selecionarIngresso": html = screenSelecionarIngresso(); break;
+    case "checkout": html = screenCheckout(); break;
+    case "confirmacao": html = screenConfirmacao(); break;
+    case "meusIngressos": html = screenMeusIngressos(); break;
+    case "favoritos": html = screenFavoritos(); break;
+    case "perfil": html = screenPerfil(); break;
+    case "editarPerfil": html = screenEditarPerfil(); break;
+    case "admin": html = screenAdmin(); break;
+    case "cadastrarEvento": html = screenCadastrarEvento(); break;
+    default: html = screenLanding();
+  }
+  app.innerHTML = html;
+}
+
+render();
+</script>
+</body>
+</html>
